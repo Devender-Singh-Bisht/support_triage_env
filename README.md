@@ -168,3 +168,23 @@ OpenAI run (inference.py) from latest local run:
 - hard: 0.312
 - overall: 0.529
 
+Note: this OpenAI run hit insufficient_quota (429) on all model calls, so actions fell back to the deterministic fallback policy and the scores are fallback-only.
+
+## Validation Checklist
+
+Before submission:
+
+- python -m openenv.cli validate passes
+- Docker image builds and server starts
+- reset/step/state endpoints respond
+- inference.py runs successfully with required env vars
+- dataset and graders cover easy, medium, and hard tasks
+
+Validation helper (Windows):
+
+./scripts/validate.ps1
+
+## Notes
+
+- This README reflects the current support triage implementation (not an echo environment).
+- For Hugging Face Space deployments, ensure the Space is tagged with openenv and points to this Dockerized app.
