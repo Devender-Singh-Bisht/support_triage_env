@@ -160,7 +160,7 @@ Deterministic keyword baseline with fixed seed over the local dataset:
 - hard: 0.390
 - overall: 0.442
 
-OpenAI run (inference.py) from latest local run:
+Quota-limited OpenAI run (inference.py) from latest local run:
 
 - model: gpt-4.1-mini
 - easy: 0.725
@@ -168,7 +168,7 @@ OpenAI run (inference.py) from latest local run:
 - hard: 0.312
 - overall: 0.529
 
-Note: this OpenAI run hit insufficient_quota (429) on all model calls, so actions fell back to the deterministic fallback policy and the scores are fallback-only.
+Note: this OpenAI run hit `insufficient_quota (429)` on all model calls, so actions fell back to the deterministic fallback policy and the scores are fallback-only.
 
 ## Validation Checklist
 
