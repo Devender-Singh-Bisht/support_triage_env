@@ -7,7 +7,7 @@ docker info *> $null
 docker build -t support-triage-env:local -f Dockerfile .
 docker run --rm -w /app/env support-triage-env:local python -m openenv.cli validate
 
-$containerId = docker run -d -p 8000:8000 support-triage-env:local
+$containerId = docker run -d -p 7860:7860 support-triage-env:local
 try {
 	if (-not $containerId) {
 		throw "Failed to start validation container."
@@ -16,7 +16,7 @@ try {
 	$health = $null
 	for ($i = 0; $i -lt 15; $i++) {
 		try {
-			$health = Invoke-RestMethod -Method Get -Uri "http://127.0.0.1:8000/health"
+			$health = Invoke-RestMethod -Method Get -Uri "http://127.0.0.1:7860/health"
 			if ($health) {
 				break
 			}
@@ -29,7 +29,7 @@ try {
 		throw "Health endpoint did not become ready in time."
 	}
 
-	$resetResponse = Invoke-RestMethod -Method Post -Uri "http://127.0.0.1:8000/reset" -ContentType "application/json" -Body "{}"
+	$resetResponse = Invoke-RestMethod -Method Post -Uri "http://127.0.0.1:7860/reset" -ContentType "application/json" -Body "{}"
 	if (-not $resetResponse) {
 		throw "Reset endpoint returned empty response."
 	}
