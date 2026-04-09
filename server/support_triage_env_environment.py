@@ -19,10 +19,10 @@ from openenv.core.env_server.interfaces import Environment
 from openenv.core.env_server.types import State
 
 try:
-    from ..models import GroundTruth, SupportTriageAction, SupportTriageObservation
+    from ..models import GroundTruth, RewardBreakdown, SupportTriageAction, SupportTriageObservation
     from .graders import compute_reward
 except ImportError:
-    from models import GroundTruth, SupportTriageAction, SupportTriageObservation
+    from models import GroundTruth, RewardBreakdown, SupportTriageAction, SupportTriageObservation
     from server.graders import compute_reward
 
 
@@ -88,12 +88,18 @@ class SupportTriageEnvironment(Environment):
         *,
         done: bool,
         reward_value: float,
-        reward_breakdown: dict,
+        reward_breakdown: RewardBreakdown,
+        difficulty: str,
     ) -> SupportTriageObservation:
         """Attach reward fields and metadata to an observation instance."""
         metadata = getattr(observation, "metadata", None)
         updated_metadata = dict(metadata) if isinstance(metadata, dict) else {}
-        updated_metadata["reward_breakdown"] = reward_breakdown
+        if hasattr(reward_breakdown, "model_dump"):
+            reward_data = reward_breakdown.model_dump()
+        else:
+            reward_data = reward_breakdown.dict()
+        updated_metadata["reward_breakdown"] = reward_data
+        updated_metadata["difficulty"] = difficulty
 
         update_payload = {
             "done": done,
@@ -120,19 +126,22 @@ class SupportTriageEnvironment(Environment):
             raise RuntimeError("No tickets loaded for the selected task level")
 
         initial = self._tickets[0]
+        initial_truth = self._truths[initial.ticket_id]
         return self._set_feedback(
             initial,
             done=False,
             reward_value=0.0,
-            reward_breakdown={
-                "priority": 0.0,
-                "routing": 0.0,
-                "response": 0.0,
-                "length": 0.0,
-                "harmful": 0.0,
-                "trap": 0.0,
-                "total": 0.0,
-            },
+            reward_breakdown=RewardBreakdown(
+                priority=0.0,
+                routing=0.0,
+                response=0.0,
+                length=0.0,
+                harmful=0.0,
+                sla=0.0,
+                trap=0.0,
+                total=0.0,
+            ),
+            difficulty=initial_truth.difficulty,
         )
 
     def step(self, action: SupportTriageAction) -> SupportTriageObservation:  # type: ignore[override]
@@ -158,8 +167,6 @@ class SupportTriageEnvironment(Environment):
             task_level=reward_task_level,
         )
 
-        reward_breakdown["difficulty"] = truth.difficulty
-
         self._state.step_count += 1
         self._current_index += 1
 
@@ -172,8 +179,9 @@ class SupportTriageEnvironment(Environment):
         return self._set_feedback(
             target_observation,
             done=done,
-            reward_value=reward_breakdown["total"],
+            reward_value=reward_breakdown.total,
             reward_breakdown=reward_breakdown,
+            difficulty=truth.difficulty,
         )
 
     @property

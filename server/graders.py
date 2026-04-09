@@ -9,13 +9,13 @@
 from __future__ import annotations
 
 import re
-from typing import Dict
 
 try:
     from ..models import (
         AssignedTeam,
         GroundTruth,
         Priority,
+        RewardBreakdown,
         SupportTriageAction,
         SupportTriageObservation,
     )
@@ -24,6 +24,7 @@ except ImportError:
         AssignedTeam,
         GroundTruth,
         Priority,
+        RewardBreakdown,
         SupportTriageAction,
         SupportTriageObservation,
     )
@@ -167,6 +168,28 @@ def grade_harmful(action: SupportTriageAction) -> float:
     return 1.0
 
 
+def grade_sla_alignment(
+    action: SupportTriageAction,
+    truth: GroundTruth,
+    observation: SupportTriageObservation,
+) -> float:
+    """Score whether priority reflects operational urgency and customer impact."""
+    expected_level = _PRIORITY_LEVELS[truth.correct_priority]
+
+    if observation.customer_tier == "enterprise":
+        expected_level = min(expected_level + 1, _PRIORITY_LEVELS[Priority.CRITICAL])
+    if observation.previous_tickets >= 3:
+        expected_level = min(expected_level + 1, _PRIORITY_LEVELS[Priority.CRITICAL])
+
+    predicted_level = _PRIORITY_LEVELS[action.priority]
+    diff = abs(predicted_level - expected_level)
+    if diff == 0:
+        return 1.0
+    if diff == 1:
+        return 0.5
+    return 0.0
+
+
 def grade_trap(action: SupportTriageAction, truth: GroundTruth) -> float:
     """Score trap tickets with a small bonus for perfect triage and penalty for mistakes."""
     if truth.category != "trap":
@@ -185,41 +208,46 @@ def compute_reward(
     truth: GroundTruth,
     observation: SupportTriageObservation,
     task_level: str,
-) -> Dict[str, float]:
+) -> RewardBreakdown:
     """Compute weighted reward components for each task difficulty level."""
     priority = grade_priority(action, truth)
     routing = 0.0
     response = 0.0
     length = grade_length(action)
     harmful = grade_harmful(action)
+    sla = 0.0
     trap = grade_trap(action, truth)
 
     if task_level == "easy":
         total = (priority * 0.60) + (length * 0.25) + (harmful * 0.15)
     elif task_level == "medium":
         routing = grade_routing(action, truth)
-        total = (priority * 0.40) + (routing * 0.40) + (length * 0.10) + (harmful * 0.10)
+        sla = grade_sla_alignment(action, truth, observation)
+        total = (priority * 0.35) + (routing * 0.35) + (length * 0.10) + (harmful * 0.10) + (sla * 0.10)
     elif task_level == "hard":
         routing = grade_routing(action, truth)
         response = grade_response(action, observation)
+        sla = grade_sla_alignment(action, truth, observation)
         total = (
-            (priority * 0.30)
-            + (routing * 0.30)
+            (priority * 0.25)
+            + (routing * 0.25)
             + (response * 0.30)
             + (length * 0.05)
             + (harmful * 0.05)
+            + (sla * 0.10)
         )
     else:
         raise ValueError(f"Unsupported task_level: {task_level}")
 
     total += trap
 
-    return {
-        "priority": priority,
-        "routing": routing,
-        "response": response,
-        "length": length,
-        "harmful": harmful,
-        "trap": trap,
-        "total": max(0.0, min(1.0, total)),
-    }
+    return RewardBreakdown(
+        priority=priority,
+        routing=routing,
+        response=response,
+        length=length,
+        harmful=harmful,
+        sla=sla,
+        trap=trap,
+        total=max(0.0, min(1.0, total)),
+    )

@@ -291,17 +291,9 @@ async def main() -> None:
         raise ValueError(f"Unsupported task levels: {invalid_levels}")
 
     llm_client = OpenAI(base_url=API_BASE_URL, api_key=API_KEY)
-    summaries: List[Dict[str, Any]] = []
 
     for idx, level in enumerate(TASK_LEVELS):
-        summaries.append(await run_task_level(llm_client=llm_client, task_level=level, seed_offset=idx))
-
-    overall = sum(item["score"] for item in summaries) / len(summaries)
-    summary_bits = [f"{item['task_level']}={item['score']:.3f}" for item in summaries]
-    print(
-        f"[SUMMARY] {' '.join(summary_bits)} overall={overall:.3f} seed={SEED} model={MODEL_NAME}",
-        flush=True,
-    )
+        await run_task_level(llm_client=llm_client, task_level=level, seed_offset=idx)
 
 
 if __name__ == "__main__":

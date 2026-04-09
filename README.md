@@ -79,9 +79,10 @@ Reward is decomposed into multiple components to provide partial progress signal
 - response quality
 - response length quality
 - harmful language penalty
+- SLA alignment for enterprise and repeat-ticket urgency
 - trap-ticket bonus or penalty
 
-Difficulty-specific weighting is implemented in server/graders.py. Final reward is clamped to the range [0.0, 1.0].
+Difficulty-specific weighting is implemented in server/graders.py. The runtime attaches a typed RewardBreakdown in metadata for each step. Final reward is clamped to the range [0.0, 1.0].
 
 ## Project Structure
 
@@ -128,7 +129,7 @@ The required baseline script is at repository root:
 
 - inference.py
 
-It uses OpenAI client calls and emits structured logs in [START], [STEP], [END], and [SUMMARY] format.
+It uses OpenAI client calls and emits structured logs in [START], [STEP], and [END] format.
 The script evaluates easy, medium, and hard tasks in one run (configurable via SUPPORT_TRIAGE_TASK_LEVELS).
 
 Required environment variables for hackathon evaluation:
@@ -143,13 +144,11 @@ Optional compatibility variables:
 - HF_TOKEN
 - API_KEY
 
+Use `.env.example` as a template for local setup by copying it to `.env` and filling your own values.
+
 Example run:
 
 python inference.py
-
-PowerShell helper (Windows):
-
-./scripts/run_openai_baseline.ps1
 
 ## Baseline Scores
 
@@ -168,23 +167,3 @@ Quota-limited OpenAI run (inference.py) from latest local run:
 - hard: 0.312
 - overall: 0.529
 
-Note: this OpenAI run hit `insufficient_quota (429)` on all model calls, so actions fell back to the deterministic fallback policy and the scores are fallback-only.
-
-## Validation Checklist
-
-Before submission:
-
-- python -m openenv.cli validate passes
-- Docker image builds and server starts
-- reset/step/state endpoints respond
-- inference.py runs successfully with required env vars
-- dataset and graders cover easy, medium, and hard tasks
-
-Validation helper (Windows):
-
-./scripts/validate.ps1
-
-## Notes
-
-- This README reflects the current support triage implementation (not an echo environment).
-- For Hugging Face Space deployments, ensure the Space is tagged with openenv and points to this Dockerized app.

@@ -32,17 +32,27 @@ class SupportTriageEnv(
         >>> # Connect to a running server
         >>> with SupportTriageEnv(base_url="http://localhost:8000") as client:
         ...     result = client.reset()
-        ...     print(result.observation.echoed_message)
+        ...     print(result.observation.ticket_id, result.observation.subject)
         ...
-        ...     result = client.step(SupportTriageAction(message="Hello!"))
-        ...     print(result.observation.echoed_message)
+        ...     result = client.step(SupportTriageAction(
+        ...         priority="high",
+        ...         assigned_team="technical",
+        ...         response_draft="Thanks for reporting this. We are investigating now and will follow up shortly.",
+        ...         internal_note="Customer blocked by app crash; prioritize troubleshooting.",
+        ...     ))
+        ...     print(result.reward, result.done)
 
     Example with Docker:
         >>> # Automatically start container and connect
         >>> client = SupportTriageEnv.from_docker_image("support_triage_env-env:latest")
         >>> try:
         ...     result = client.reset()
-        ...     result = client.step(SupportTriageAction(message="Test"))
+        ...     result = client.step(SupportTriageAction(
+        ...         priority="medium",
+        ...         assigned_team="billing",
+        ...         response_draft="Thank you for contacting us. We will review your billing issue and update you soon.",
+        ...         internal_note="Verify duplicate charge and issue correction if confirmed.",
+        ...     ))
         ... finally:
         ...     client.close()
     """
