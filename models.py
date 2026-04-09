@@ -97,6 +97,5 @@ class RewardBreakdown(BaseModel):
     response: float = Field(..., description="Response quality score component")
     length: float = Field(..., description="Response length score component")
     harmful: float = Field(..., description="Harmful content penalty component")
-    sla: float = Field(..., description="SLA alignment score component")
     trap: float = Field(default=0.0, description="Trap ticket bonus or penalty")
     total: float = Field(..., description="Total reward, range 0.0 to 1.0")
