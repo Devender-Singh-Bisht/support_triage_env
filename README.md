@@ -5,7 +5,7 @@ colorFrom: blue
 colorTo: green
 sdk: docker
 pinned: false
-app_port: 7860
+app_port: 8000
 tags:
   - openenv
 ---
@@ -121,7 +121,7 @@ docker build -t support-triage-env:local -f Dockerfile .
 
 Run:
 
-docker run --rm -p 7860:7860 support-triage-env:local
+docker run --rm -p 8000:8000 support-triage-env:local
 
 ## Inference Baseline
 
